@@ -23,11 +23,12 @@ CP="build/classes:$V/groovy-5.0.0.jar:$V/jackson-databind-2.21.2.jar:$V/jackson-
 MODE="${1:-all}"
 
 # Prefer the project venv; fall back to any python3 that has pytest (CI).
+# Probe by EXIT CODE — `python3 -c 'import pytest'` prints nothing on success,
+# so testing command substitution output always looks like a failure.
+has_pytest() { [[ -n "$1" ]] && "$1" -c 'import pytest' >/dev/null 2>&1; }
 PY="$ROOT/test/.venv/bin/python"
-if [[ ! -x "$PY" ]]; then
-  PY="$(command -v python3 || true)"
-  [[ -n "$PY" && -n "$($PY -c 'import pytest' 2>/dev/null)" ]] || { echo "no pytest available (python3 -m venv test/.venv && test/.venv/bin/pip install pytest)"; exit 2; }
-fi
+has_pytest "$PY" || PY="$(command -v python3 || true)"
+has_pytest "$PY" || { echo "no pytest available (python3 -m venv test/.venv && test/.venv/bin/pip install pytest)"; exit 2; }
 
 offline_gate() {
   local FULLCP="$ROOT/build/classes:$ROOT/$V/groovy-5.0.0.jar:$ROOT/$V/jackson-databind-2.21.2.jar:$ROOT/$V/jackson-core-2.21.2.jar:$ROOT/$V/jackson-annotations-2.21.jar:$LO_JAR"

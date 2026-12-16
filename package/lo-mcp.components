@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<components xmlns="http://openoffice.org/2010/uno-components">
+  <component loader="com.sun.star.loader.Java2" uri="./lo-mcp-core.jar">
+    <implementation name="com.haarer.lomcp.BootJob">
+      <service name="com.haarer.lomcp.BootJob"/>
+    </implementation>
+    <implementation name="com.haarer.lomcp.StatusHandler">
+      <service name="com.haarer.lomcp.McpStatus"/>
+    </implementation>
+  </component>
+</components>

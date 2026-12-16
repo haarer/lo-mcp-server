@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest:manifest xmlns:manifest="http://openoffice.org/2001/manifest">
+  <manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.sun.star.uno-extension"/>
+  <manifest:file-entry manifest:full-path="lo-mcp.components" manifest:media-type="application/vnd.sun.star.uno-components"/>
+  <manifest:file-entry manifest:full-path="jobs.xcu" manifest:media-type="application/vnd.sun.star.configuration-data"/>
+  <manifest:file-entry manifest:full-path="lo-mcp-core.jar"/>
+</manifest:manifest>

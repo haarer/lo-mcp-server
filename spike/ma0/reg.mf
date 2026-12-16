@@ -1,0 +1,3 @@
+Manifest-Version: 1.0
+UNO-Type-Path: lo-mcp-core.jar
+RegistrationClassName: com.haarer.lomcp.BootJob

@@ -274,6 +274,26 @@ class UnoLib {
         vc.gotoRange((xtr != null) ? xtr : raw, false)
     }
 
+    /**
+     * Parse a color argument into a LibreOffice RGB int (0x00RRGGBB).
+     * Accepts a JSON number (14540253), or a hex string ("FF8800",
+     * "#FF8800", "0xFF8800"). Returns null for null. Throws
+     * IllegalArgumentException with an actionable message on anything else,
+     * so a typo surfaces as a tool error rather than "For input string".
+     */
+    static Integer toColor(val) {
+        if (val == null) return null
+        if (val instanceof Number) return (val as int)
+        String s = (val as String).trim()
+        if (s.startsWith("#")) s = s.substring(1)
+        if (s.toLowerCase().startsWith("0x")) s = s.substring(2)
+        if (!s.matches("(?i)[0-9a-f]{6}")) {
+            throw new IllegalArgumentException(
+                "color must be an RGB int or 6-digit hex string (e.g. \"FF8800\" or \"#FF8800\"); got: ${val}")
+        }
+        return Integer.parseInt(s, 16)
+    }
+
     static def err(String msg) { return [success: false, error: msg] }
     static def ok(Map fields) { return ([success: true] + fields) }
 }

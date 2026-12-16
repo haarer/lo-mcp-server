@@ -78,7 +78,7 @@ class CalcTools {
         } catch (e) { return U.err(msg(e)) }
     }
 
-    @McpTool(name = "set_cell_range", description = "Write a rectangular block. data is an array of arrays (number|string).", write = true)
+    @McpTool(name = "set_cell_range", description = "Write a rectangular block. data is an array of arrays (number|string); all rows must have equal width.", write = true)
     @McpToolArgument(name = "address", type = "string", required = true, description = "top-left, e.g. A1 (range sized by data)")
     @McpToolArgument(name = "data", type = "array", required = true, description = "array of arrays (number|string)")
     @McpToolArgument(name = "sheet_name", type = "string", description = "")
@@ -88,7 +88,12 @@ class CalcTools {
         try {
             def sheet = resolve(req.doc, args.address, args.sheet_name)[0]
             def data = args.data as List
+            if (data.any { !(it instanceof List) })
+                return U.err("data must be an array of arrays (one array per row)")
             int rows = data.size(); int cols = data ? (data[0] as List).size() : 0
+            def widths = data.collect { (it as List).size() }.unique()
+            if (widths.size() > 1)
+                return U.err("data must be rectangular: rows have differing widths ${widths}")
             def converted = data.collect { row ->
                 (row as List).collect { c -> (c instanceof Number) ? (c as double) : (c as String) } as Object[]
             } as Object[][]
@@ -103,7 +108,7 @@ class CalcTools {
         } catch (e) { return U.err(msg(e)) }
     }
 
-    @McpTool(name = "format_cell_range", description = "Format a range: formatting{bold,italic,underline,font_size,font_name,background_color,border}.", write = true)
+    @McpTool(name = "format_cell_range", description = "Format a range: formatting{bold,italic,underline,font_size,font_name,background_color,border}. background_color is an RGB int or 6-digit hex string (\"FF8800\"/\"#FF8800\").", write = true)
     @McpToolArgument(name = "address", type = "string", required = true, description = "A1:B10")
     @McpToolArgument(name = "formatting", type = "object", required = true, description = "formatting map")
     @McpToolArgument(name = "sheet_name", type = "string", description = "")
@@ -115,7 +120,7 @@ class CalcTools {
             def r = resolve(req.doc, args.address, args.sheet_name); def sheet = r[0], addr = r[1]
             def range = sheet.getCellRangeByName(addr)
             U.applyCharProps(range, fmt)
-            if (fmt.background_color != null) range.cellBackColor = (fmt.background_color as int)
+            if (fmt.background_color != null) range.cellBackColor = U.toColor(fmt.background_color)
             if (fmt.border != null) {
                 boolean on = fmt.border as boolean
                 for (key in ["TopBorder", "BottomBorder", "LeftBorder", "RightBorder"]) {

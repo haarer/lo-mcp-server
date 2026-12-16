@@ -14,20 +14,27 @@ cd "$(dirname "$0")/.."
 ROOT="$PWD"
 
 JDK="${JDK:-/usr/lib/jvm/java-27-openjdk}"
-LO_JAR=/usr/lib/libreoffice/program/classes/libreoffice.jar
+JAVA="$JDK/bin/java"
+[[ -x "$JAVA" ]] || JAVA="$(command -v java || true)"
+[[ -n "$JAVA" ]] || { echo "no java (set JDK or put java on PATH)"; exit 2; }
+LO_JAR="${LO_CP:-$(cd "$(dirname "$0")/.." && ./lo_cp.sh)}"   # merged (Arch) or split (Debian/Ubuntu)
 V=vendor
 CP="build/classes:$V/groovy-5.0.0.jar:$V/jackson-databind-2.21.2.jar:$V/jackson-core-2.21.2.jar:$V/jackson-annotations-2.21.jar:$LO_JAR"
 MODE="${1:-all}"
 
+# Prefer the project venv; fall back to any python3 that has pytest (CI).
 PY="$ROOT/test/.venv/bin/python"
-[[ -x "$PY" ]] || { echo "missing test/.venv (python3 -m venv test/.venv && test/.venv/bin/pip install pytest)"; exit 2; }
+if [[ ! -x "$PY" ]]; then
+  PY="$(command -v python3 || true)"
+  [[ -n "$PY" && -n "$($PY -c 'import pytest' 2>/dev/null)" ]] || { echo "no pytest available (python3 -m venv test/.venv && test/.venv/bin/pip install pytest)"; exit 2; }
+fi
 
 offline_gate() {
   local FULLCP="$ROOT/build/classes:$ROOT/$V/groovy-5.0.0.jar:$ROOT/$V/jackson-databind-2.21.2.jar:$ROOT/$V/jackson-core-2.21.2.jar:$ROOT/$V/jackson-annotations-2.21.jar:$LO_JAR"
   echo "== offline core (OfflineTest, Java core: scanner+schema+jsonrpc, DirectMarshaller) =="
-  "$JDK/bin/java" -cp "$FULLCP" groovy.ui.GroovyMain test/com/haarer/lomcp/test/OfflineTest.groovy scripts 2>/dev/null | tail -1 || return 1
+  "$JAVA" -cp "$FULLCP" groovy.ui.GroovyMain test/com/haarer/lomcp/test/OfflineTest.groovy scripts 2>/dev/null | tail -1 || return 1
   echo "== offline surface gate (full Groovy surface parses+discovers, no LO) =="
-  "$JDK/bin/java" -cp "$FULLCP" groovy.ui.GroovyMain test/com/haarer/lomcp/test/SurfaceGate.groovy scripts 2>/dev/null | tail -1 || return 1
+  "$JAVA" -cp "$FULLCP" groovy.ui.GroovyMain test/com/haarer/lomcp/test/SurfaceGate.groovy scripts 2>/dev/null | tail -1 || return 1
 }
 
 if [[ "$MODE" == all ]]; then

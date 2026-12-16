@@ -17,7 +17,11 @@ import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OXT = os.path.join(ROOT, "build", "libs", "lo-mcp-server-0.1.0.oxt")
+# Oxt under test: explicit LO_MCP_OXT, else the single lo-mcp-server-*.oxt the
+# build produced (lets CI build a version-tagged oxt and test the same artifact).
+OXT = os.environ.get("LO_MCP_OXT") or max(
+    __import__("glob").glob(os.path.join(ROOT, "build", "libs", "lo-mcp-server-*.oxt")),
+    default=os.path.join(ROOT, "build", "libs", "lo-mcp-server-0.1.0.oxt"))
 SCRIPTS = os.path.join(ROOT, "scripts")
 FIXTURE_SCRIPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixture-scripts")
 
@@ -36,6 +40,13 @@ def token():
     raise RuntimeError("no bearer token file (did the server boot at least once?)")
 
 
+def _sudo_prefix():
+    """Empty for root, ['sudo','-n'] otherwise (CI runners are non-root with
+    passwordless sudo). LO_MCP_SUDO=0 forces none."""
+    if os.environ.get("LO_MCP_SUDO") == "0" or os.geteuid() == 0:
+        return []
+    return ["sudo", "-n"]
+
 def deploy_oxt():
     """Install the .oxt into the shared context so every profile auto-boots it.
     Must run with no LIVE soffice (a concurrent instance stages a bad copy).
@@ -43,13 +54,15 @@ def deploy_oxt():
     _kill_all_soffice()
     if not os.path.isfile(OXT):
         raise RuntimeError(f"missing {OXT} — run ./build.sh first")
-    subprocess.run(["unopkg", "remove", "--shared", "com.haarer.lo.mcpserver"],
+    # The shared extension cache is root-owned; non-root runners (CI) need sudo.
+    sudo = _sudo_prefix()
+    subprocess.run(sudo + ["unopkg", "remove", "--shared", "com.haarer.lo.mcpserver"],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     # shared cache leaves permanent .tmp_ dirs; clear stale staging so the
     # scripts-dir glob (deploy-scripts.sh / this harness) can't pick a stale copy.
-    subprocess.run("find /usr/lib/libreoffice/share/uno_packages -name '*.tmp_' -type d -exec rm -rf {} +",
+    subprocess.run(" ".join(sudo) + " find /usr/lib/libreoffice/share/uno_packages -name '*.tmp_' -type d -exec rm -rf {} +",
                    shell=True, stderr=subprocess.DEVNULL)
-    subprocess.run(["unopkg", "add", "--shared", "-f", OXT],
+    subprocess.run(sudo + ["unopkg", "add", "--shared", "-f", OXT],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     # unopkg add's stdout is unreliable (empty when already present); confirm via
     # the registry listing instead.

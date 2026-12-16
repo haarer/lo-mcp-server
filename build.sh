@@ -9,10 +9,13 @@ cd "$(dirname "$0")"
 
 JDK="${JDK:-/usr/lib/jvm/java-27-openjdk}"
 JAVAC="$JDK/bin/javac"; JAR="$JDK/bin/jar"
-LO_JAR=/usr/lib/libreoffice/program/classes/libreoffice.jar
+# Hosts without the Arch JDK path (CI): fall back to javac/jar on PATH.
+if [[ ! -x "$JAVAC" ]]; then JAVAC=javac; JAR=jar; fi
 V=vendor
-CP="$LO_JAR:$V/groovy-5.0.0.jar:$V/jackson-databind-2.21.2.jar:$V/jackson-core-2.21.2.jar:$V/jackson-annotations-2.21.jar"
-VER=0.1.0
+LO_CP="${LO_CP:-$(./lo_cp.sh)}"   # merged (Arch) or split (Debian/Ubuntu) UNO jars
+CP="$LO_CP:$V/groovy-5.0.0.jar:$V/jackson-databind-2.21.2.jar:$V/jackson-core-2.21.2.jar:$V/jackson-annotations-2.21.jar"
+# Version: env VERSION (CI passes the tag, e.g. v0.2.0), else pinned default.
+VER="${VERSION:-0.1.0}"; VER="${VER#v}"
 
 rm -rf build/classes build/jar build/libs
 mkdir -p build/classes build/jar build/libs
@@ -37,7 +40,8 @@ cp package/lo-mcp.components build/oxt/
 cp package/jobs.xcu build/oxt/
 cp package/Addons.xcu build/oxt/
 cp package/ProtocolHandler.xcu build/oxt/
-cp package/description.xml build/oxt/
+cp package/description.xml build/oxt/description.xml
+sed -i "s#<version value=\"[^\"]*\"#<version value=\"$VER\"#" build/oxt/description.xml
 cp package/manifest.xml build/oxt/META-INF/manifest.xml
 cp -r scripts build/oxt/scripts
 ( cd build/oxt && zip -X -q -r ../libs/lo-mcp-server-$VER.oxt META-INF lo-mcp.components jobs.xcu Addons.xcu ProtocolHandler.xcu description.xml lo-mcp-core.jar scripts )

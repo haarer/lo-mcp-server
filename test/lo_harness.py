@@ -10,8 +10,10 @@ the in-JVM BootJob (verified in M4).
 """
 import json
 import os
+import secrets
 import shutil
 import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -25,19 +27,33 @@ OXT = os.environ.get("LO_MCP_OXT") or max(
 SCRIPTS = os.path.join(ROOT, "scripts")
 FIXTURE_SCRIPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixture-scripts")
 
-# LO's in-JVM JVM resolves user.home to /root even inside a sandboxed shell;
-# try both homes for the bearer token.
-_TOKEN_CANDS = [
-    os.path.expanduser("~/.config/com.lo.mcpserver/.token"),
-    "/root/.config/com.lo.mcpserver/.token",
-]
+# The server generates its bearer token lazily on the first authenticated
+# request, so a client cannot read one that does not exist yet. The harness
+# therefore mints the token itself and pins the server's config dir there
+# (lo.mcp.configDir): the server loads OUR token, and the client authenticates
+# with the value it wrote. Deterministic — no user.home guessing, no first-boot
+# race. One dir per port so concurrent instances don't share state.
+def _cfg(port):
+    return os.path.join(tempfile.gettempdir(), f"lo-mcp-cfg-{port}")
 
 
-def token():
-    for p in _TOKEN_CANDS:
-        if os.path.isfile(p):
-            return open(p).read().strip()
-    raise RuntimeError("no bearer token file (did the server boot at least once?)")
+def _token_path(port):
+    return os.path.join(_cfg(port), ".token")
+
+
+def _write_token(port):
+    cfg = _cfg(port)
+    shutil.rmtree(cfg, ignore_errors=True)
+    os.makedirs(cfg, exist_ok=True)
+    tok = secrets.token_hex(16)
+    with open(_token_path(port), "w") as f:
+        f.write(tok + "\n")
+    return tok
+
+
+def token(port):
+    with open(_token_path(port)) as f:
+        return f.read().strip()
 
 
 def _sudo_prefix():
@@ -87,7 +103,7 @@ class McpClient:
                            "method": method, "params": params}).encode()
         h = {"Content-Type": "application/json"}
         if auth:
-            h["Authorization"] = "Bearer " + token()
+            h["Authorization"] = "Bearer " + token(self.port)
         if sid and self.sid:
             h["Mcp-Session-Id"] = self.sid
         req = urllib.request.Request(self.url, data=body, headers=h)
@@ -161,7 +177,12 @@ def launch_lo(port, profile, scripts=None, props=None, health_timeout=120):
     if os.path.exists(lock):
         os.remove(lock)
 
-    system_props = {"lo.mcp.port": str(port)}
+    # Mint the bearer token and pin the server's config dir to it BEFORE launch,
+    # so the server loads our token instead of generating one lazily on first
+    # auth (the harness client would otherwise read a file that never exists —
+    # the first-boot bug that failed CI on a clean runner).
+    _write_token(port)
+    system_props = {"lo.mcp.port": str(port), "lo.mcp.configDir": _cfg(port)}
     if scripts:
         system_props["lo.mcp.scripts"] = scripts
     if props:

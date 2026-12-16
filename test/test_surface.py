@@ -6,21 +6,44 @@ import json
 import os
 import re
 import sys
+import time
 
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
+def _await_active(live, created, timeout=10.0):
+    """Block until the desktop's *current component* is the document just
+    created, identified by (type, title) — Untitled N is unique per module.
+
+    create_document returns as soon as the model loads; frame activation (what
+    every doc tool resolves through requireDoc -> currentComponent) lands a
+    moment later. Without this wait, the first tool call after create can race
+    the activation and hit the previous test's document (observed flake:
+    insert landed in one doc, select read the fresh empty one)."""
+    want = (created.get("type"), created.get("title"))
+    assert want[1], f"created doc has no title: {created}"
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        info = live.call("get_document_info", {})
+        if (info.get("type"), info.get("title")) == want:
+            return
+        time.sleep(0.05)
+    raise AssertionError(f"created doc {want} never became the active document")
+
+
 def _writer(live):
     r = live.call("create_document", {"type": "writer"})
     assert r.get("success") and r.get("type") == "writer", r
+    _await_active(live, r)
     return r
 
 
 def _calc(live):
     r = live.call("create_document", {"type": "calc"})
     assert r.get("success") and r.get("type") == "calc", r
+    _await_active(live, r)
     return r
 
 

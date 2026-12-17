@@ -64,6 +64,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      # gh release create resolves the target commit + generates notes from git,
+      # so the job needs a checkout with tags (download-artifact alone leaves
+      # no .git -> "failed to run git: fatal: not a git repository").
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - uses: actions/download-artifact@v4
         with:
           name: lo-mcp-server-${{ github.ref_name }}

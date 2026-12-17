@@ -54,7 +54,8 @@ Produces:
 
 ```sh
 ./install.sh            # build + deploy the .oxt into the shared system context
-./install.sh --no-build # deploy an already-built .oxt
+./install.sh --user     # same, but into the current user's profile only
+./install.sh --no-build # deploy an already-built .oxt (combine with either)
 ```
 
 This runs `unopkg add --shared` (root/system context, so any profile — including
@@ -68,6 +69,33 @@ Start a headless instance directly:
 soffice --headless --norestore --nofirststartwizard \
   -env:UserInstallation=file:///tmp/lo-mcp-profile
 ```
+
+### From a downloaded release package (no build)
+
+GitHub Releases carry a prebuilt `lo-mcp-server-<version>.oxt`. Install it with
+no build and no repo checkout:
+
+- **GUI:** Tools ▸ Extension Manager… ▸ Add… → pick the `.oxt` → restart
+  LibreOffice. Installs into your user profile.
+- **CLI, current user:** (LibreOffice closed)
+  ```sh
+  unopkg add -f ~/Downloads/lo-mcp-server-0.1.0.oxt
+  unopkg list | grep com.haarer.lo.mcpserver    # verify
+  ```
+- **CLI, system-wide (all users):** as root, `unopkg add --shared -f <file>`
+  (what `install.sh` does).
+- **For a specific desktop user** (e.g. as root, targeting their profile):
+  ```sh
+  sudo -iu <user> -- unopkg add -f /abs/path/lo-mcp-server-0.1.0.oxt
+  ```
+  The `--user`-style install lands in that user's
+  `~/.config/libreoffice/*/user/uno_packages/`.
+
+Do not run `unopkg` while LibreOffice is open (it stages a bad copy). The
+bearer token is per OS user: the installing user gets a fresh
+`~/.config/com.lo.mcpserver/.token` on first start — copy that file for the
+MCP client. Remove again with `unopkg remove com.haarer.lo.mcpserver`
+(add `--shared` for a system-wide install).
 
 ## Use
 

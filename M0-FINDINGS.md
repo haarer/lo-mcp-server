@@ -39,8 +39,8 @@ Mapped to the risk register:
 
 The office thread is **single and serialized**: a task that blocks the office thread
 (a 5 s sleep) also stalls every queued task behind it. The watchdog frees the
-*caller* (structured `office-timeout`), not the office thread — which is exactly the
-`SessionGuard` semantics we want. The first run showed `ok=0 err=8` purely from a
+*caller* (structured `office-timeout`) but not the office thread — the intended
+semantics. The first run showed `ok=0 err=8` purely from a
 **re-arm bug**: `armed` was left set after the abandoned slow task, so no new
 `addCallback` fired and the 8 hammer ops starved. Fix: clear `armed` at callback
 entry, run the task, re-arm after (`spike/src/RemoteSpike.java:73-82`). Re-run → `ok=8 err=0`.

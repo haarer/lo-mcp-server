@@ -163,8 +163,8 @@ Updated risk register delta:
 ## 5. Why you're right that A is "more native"
 
 A runs inside LO's process, uses LO's own JRE/loader, registers a real UNO service,
-boots via LO's Jobs framework, and touches UNO with no socket hop — the same model
-`cameo-saf-mcp-server` uses in Cameo. B trades that for "one JVM we control + a socket",
+boots via LO's Jobs framework, and touches UNO with no socket hop. B trades that for
+"one JVM we control + a socket",
 which was only ever chosen because I believed A couldn't boot here. That premise is
 retracted, and **M-A0 (see §0) proved A boots and serves end-to-end, headless**, so
 **A is the chosen primary topology**. B stays as the proven fallback (and is still the

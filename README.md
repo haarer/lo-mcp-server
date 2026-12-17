@@ -2,11 +2,9 @@
 
 An MCP (Model Context Protocol) server for **LibreOffice**, exposing Writer and
 Calc document automation as explicit MCP tools. Built as a **small in-process
-Java core plus hot-reloaded Groovy scripts** that define the tool surface — the
-architecture of [cameo-saf-mcp-server](../cameo-saf-mcp-server) re-applied to
-LibreOffice. It is a sister project to
-[mcp-libre](https://github.com/haarer/mcp-libre) (same goal, different
-architecture); see `MIGRATION-from-mcp-libre.md` to move off it.
+Java core plus hot-reloaded Groovy scripts** that define the tool surface. It is a
+sister project to [mcp-libre](https://github.com/haarer/mcp-libre) (same goal,
+different architecture); see `MIGRATION-from-mcp-libre.md` to move off it.
 
 The extension loads **inside LibreOffice's own JVM** as a Java UNO component and
 binds a real MCP server (Streamable HTTP) to `127.0.0.1:18765`. Every tool call

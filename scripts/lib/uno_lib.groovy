@@ -175,6 +175,48 @@ class UnoLib {
         try { def v = c(); return v } catch (ignored) { return null }
     }
 
+    /**
+     * The list of tracked changes [{type, text}], derived from the bridge-safe
+     * TextPortion "Redline" marker signal (same one filterTrackedDeletions
+     * uses), NOT from the doc.redlines objects. The marker path is stable
+     * across LibreOffice versions; the redline OBJECT property reads
+     * (RedlineType/anchor/...) resolve differently per version (measured: a
+     * redline that reports type="delete" on 26.8 reports type=null and throws
+     * on anchor/RedlineDateTime on 7.6), so reading them directly yields a
+     * shape-dependent, sometimes-empty list (the CI failure).
+     *
+     * Writer brackets every tracked change with an empty Redline marker portion
+     * of the change's type on each side; text between a Delete pair is the
+     * deleted text, between an Insert pair the inserted text. Walk paragraph
+     * portions in document order and pair markers of matching type.
+     */
+    static List trackedChangesList(doc) {
+        def changes = []
+        String openType = null
+        StringBuilder buf = new StringBuilder()
+        for (para in paragraphs(doc)) {
+            def pen
+            try { pen = para.createEnumeration() } catch (ignored) { continue }
+            while (pen.hasMoreElements()) {
+                def portion = pen.nextElement()
+                def tt = safeGet { portion.textPortionType }
+                if (tt != null && tt.toString() == "Redline") {
+                    def rt = safeGet { portion.redlineType }
+                    def t = (rt == null ? "" : rt.toString()).toLowerCase()
+                    if (t == "delete" || t == "insert") {
+                        if (openType == null)          { openType = t; buf.setLength(0) }
+                        else if (openType == t)        { changes << [type: t, text: buf.toString()]; openType = null; buf.setLength(0) }
+                        else                           { changes << [type: openType, text: buf.toString()]; openType = t; buf.setLength(0) }
+                    }
+                    continue
+                }
+                if (openType != null) buf.append(safeGet { portion.string } ?: "")
+            }
+        }
+        if (openType != null) changes << [type: openType, text: buf.toString()]  // unterminated marker pair
+        return changes
+    }
+
     static def trackChangesStatus(doc) {
         def rec = false, show = false, pending = 0
         try { rec = doc.getPropertyValue("RecordChanges") as boolean } catch (ignored) {}

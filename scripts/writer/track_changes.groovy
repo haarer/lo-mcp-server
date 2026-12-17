@@ -30,22 +30,46 @@ class WriterTrackChanges {
     def get_tracked_changes(args) {
         def req = U.requireDoc(); if (req.error) return req
         def doc = req.doc
-        def out = []
+        // type+text come from the version-stable TextPortion "Redline" marker
+        // walk (U.trackedChangesList); the doc.redlines objects are read only to
+        // best-effort enrich author/date/description, because those object
+        // property reads resolve differently per LibreOffice version (their type/
+        // text came back empty on 7.6 — the CI failure). A missing redline
+        // object or a property that throws simply leaves that field absent.
         try {
-            def rl = doc.redlines
-            for (int i = 0; i < rl.count; i++) {
-                def r
-                try { r = rl.getByIndex(i) } catch (ignored) { continue }
-                def entry = [index: i]
-                try { entry.type = U.redlineTypeName(r.redlineType) } catch (ignored) {}
-                try { def s = r.anchor.string; entry.text = s.length() > 500 ? s.substring(0, 500) : s } catch (ignored) {}
-                try { entry.author = r.redlineAuthor } catch (ignored) {}
-                try { entry.date = fmtDate(r.redlineDateTime) } catch (ignored) {}
-                try { entry.description = r.redlineComment } catch (ignored) {}
+            def markers = U.trackedChangesList(doc)
+            int rlCount = 0
+            try { rlCount = doc.redlines.count } catch (ignored) {}
+            def out = []
+            for (int i = 0; i < markers.size(); i++) {
+                def m = markers[i]
+                def text = m.text as String
+                def entry = [index: i, type: m.type, text: text.length() > 500 ? text.substring(0, 500) : text]
+                try {
+                    def r = doc.redlines.getByIndex(i)
+                    try { def a = r.redlineAuthor; if (a != null) entry.author = a } catch (ignored) {}
+                    try { def d = r.redlineDateTime; if (d != null) entry.date = fmtDate(d) } catch (ignored) {}
+                    try { def c = r.redlineComment; if (c != null) entry.description = c } catch (ignored) {}
+                } catch (ignored) {}
                 out << entry
             }
+            // Marker walk found nothing but redlines exist (older shape): fall
+            // back to the object properties so the count at least matches.
+            if (out.isEmpty() && rlCount > 0) {
+                for (int i = 0; i < rlCount; i++) {
+                    def r
+                    try { r = doc.redlines.getByIndex(i) } catch (ignored) { continue }
+                    def entry = [index: i]
+                    try { entry.type = U.redlineTypeName(r.redlineType) } catch (ignored) {}
+                    try { def s = r.anchor.string; entry.text = s.length() > 500 ? s.substring(0, 500) : s } catch (ignored) {}
+                    try { entry.author = r.redlineAuthor } catch (ignored) {}
+                    try { entry.date = fmtDate(r.redlineDateTime) } catch (ignored) {}
+                    try { entry.description = r.redlineComment } catch (ignored) {}
+                    out << entry
+                }
+            }
+            return U.ok([changes: out, count: out.size()])
         } catch (e) { return U.err(msg(e)) }
-        return U.ok([changes: out, count: out.size()])
     }
 
     @McpTool(name = "accept_tracked_change", description = "Accept one tracked change by 0-based index.", write = true)

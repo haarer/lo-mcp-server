@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * document must not hang the CALLER). The caller's {@code get(timeout)} bounds
  * that: on overrun it throws {@link OfficeBusyException} so the HTTP request
  * answers with a structured {@code office-timeout} while the office keeps running
- * the task — the SessionGuard analogue, but applied to the office thread.
+ * the task — the watchdog, applied to the office thread.
  *
  * Correct-by-construction rule inherited from M0: clear {@code armed} at the very
  * top of {@code notify} (so a task that times out on the caller but later

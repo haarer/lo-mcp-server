@@ -4,8 +4,8 @@ import com.sun.star.lang.XMultiComponentFactory;
 import com.sun.star.uno.XComponentContext;
 
 /**
- * Static bridge from Groovy tool scripts to LibreOffice, mirroring the cameo
- * convention where scripts reach the host through a singleton
+ * Static bridge from Groovy tool scripts to LibreOffice, so scripts reach the
+ * host through a singleton
  * ({@code Application.getInstance()}) rather than an injected binding. The
  * Groovy tool bodies call {@code Host.context()} / {@code Host.service(name)} to
  * reach the UNO service manager and create UNO services.

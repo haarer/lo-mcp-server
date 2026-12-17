@@ -13,7 +13,7 @@ public class McpSession {
     private final List<McpToolDefinition> tools = new java.util.concurrent.CopyOnWriteArrayList<>();
     private final List<McpResourceDefinition> resources = new java.util.concurrent.CopyOnWriteArrayList<>();
 
-    // Global enabled-tool filter (shared across sessions), mirroring cameo:
+    // Global enabled-tool filter (shared across sessions):
     // null = every tool on; non-empty set = exactly those; EMPTY non-null set =
     // every tool OFF (a real, distinct state so the admin "Disable All" works).
     private static volatile Set<String> enabledTools = null;

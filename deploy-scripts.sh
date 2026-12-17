@@ -2,7 +2,7 @@
 # lo-mcp-server deploy-scripts — scripts-only hot deploy. Copies ./scripts/**.groovy
 # into the ALREADY-DEPLOYED .oxt scripts dir (the shared extension cache) so the
 # server's 2s hot-reload poller re-scans and swaps the tool set live — no repackage,
-# no restart, MCP sessions survive (cameo's proven pattern, R7/R8).
+# no restart, MCP sessions survive (R7/R8).
 #
 # Requires the extension to be installed (./install.sh) and LibreOffice running.
 set -euo pipefail

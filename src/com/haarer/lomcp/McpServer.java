@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
  * Wires the Java core: OfficeDispatcher (RED marshalling) -> GroovyScriptScanner
  * (blue, holds the Marshaller) -> McpProtocolHandler -> McpTransport, plus a 2s
  * hot-reload poller that atomically swaps the tool set without dropping MCP
- * sessions (cameo's proven pattern).
+ * sessions.
  */
 public final class McpServer {
 

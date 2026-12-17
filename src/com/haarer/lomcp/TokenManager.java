@@ -7,8 +7,8 @@ import java.security.SecureRandom;
 
 /**
  * Bearer-token auth, persisted to ~/.config/com.lo.mcpserver/.token. Auth is ON
- * by default; disabled only via -Dlo.mcp.server.auth=false. Mirrors cameo's
- * TokenManager (loopback bind + token = R12).
+ * by default; disabled only via -Dlo.mcp.server.auth=false (loopback bind +
+ * token = R12).
  */
 public class TokenManager {
 

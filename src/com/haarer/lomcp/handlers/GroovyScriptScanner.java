@@ -23,9 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * Discovers {@code @McpTool}/{@code @McpResource} methods from
  * {@code scripts/<family>/*.groovy}, hot-reloaded by the transport's 2s poller.
  *
- * The scripts subdirectory IS a tool's family (the subdir is the truth, per the
- * cameo convention this mirrors), so a tool can never be registered in a family
- * its file does not live in.
+ * The scripts subdirectory IS a tool's family (the subdir is the truth), so a
+ * tool can never be registered in a family its file does not live in.
  *
  * CRITICAL red/blue rule: every tool body is executed through the injected
  * {@link Marshaller}, so the Groovy script runs ON LibreOffice's office thread and

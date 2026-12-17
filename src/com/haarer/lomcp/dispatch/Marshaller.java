@@ -16,7 +16,7 @@ public interface Marshaller {
      * Runs {@code task} on the office thread and returns its result, bounded by
      * {@code timeoutMillis}. If the office thread does not service the task in
      * time, throws {@link OfficeBusyException} — the caller is freed with a
-     * structured error instead of hanging the suite (the SessionGuard analogue).
+     * structured error instead of hanging the suite (the watchdog).
      */
     <T> T call(Callable<T> task, long timeoutMillis) throws Exception;
 }
